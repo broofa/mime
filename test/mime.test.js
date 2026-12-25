@@ -59,6 +59,29 @@ describe('class Mime', (t) => {
     ]);
   });
 
+  it('define() leaves the instance unchanged when it throws', (t) => {
+    const mime = new Mime({ 'text/a': ['a'] }, { 'text/b': ['b'] });
+
+    // 'c' precedes the conflicting 'b', and 'text/x' precedes the
+    // conflicting 'text/y' entry; neither may be partially applied.
+    assert.throws(() => mime.define({ 'text/c': ['c', 'b'] }));
+    assert.throws(() => mime.define({ 'text/x': ['x'], 'text/y': ['a'] }));
+
+    testGetType(t, mime, [
+      { input: 'a', expected: 'text/a' },
+      { input: 'b', expected: 'text/b' },
+      { input: 'c', expected: null },
+      { input: 'x', expected: null },
+    ]);
+
+    testGetExtension(t, mime, [
+      { input: 'text/c', expected: null },
+      { input: 'text/x', expected: null },
+      { input: 'text/y', expected: null },
+    ]);
+    assert.equal(mime.getAllExtensions('text/c'), null);
+  });
+
   it("define() *'ed types", (t) => {
     const mime = new Mime({ 'text/a': ['*b'] }, { 'text/b': ['b'] });
 
