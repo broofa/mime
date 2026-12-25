@@ -24,11 +24,33 @@ export default class Mime {
    * e.g. mime.define({'audio/wav', ['wav']}, {'audio/x-wav', ['*wav']});
    */
   define(typeMap: TypeMap, force = false) {
-    for (let [type, extensions] of Object.entries(typeMap)) {
+    // Normalize and validate the whole map before mutating anything, so a
+    // conflicting definition leaves the instance unchanged instead of
+    // partially applied.
+    const entries = Object.entries(typeMap).map(([type, extensions]) => ({
       // Lowercase thingz
-      type = type.toLowerCase();
-      extensions = extensions.map((ext) => ext.toLowerCase());
+      type: type.toLowerCase(),
+      extensions: extensions.map((ext) => ext.toLowerCase()),
+    }));
 
+    if (!force) {
+      const pending = new Map<string, string>();
+      for (const { type, extensions } of entries) {
+        for (const extension of extensions) {
+          if (extension.startsWith('*')) continue;
+          const currentType =
+            this.#extensionToType.get(extension) ?? pending.get(extension);
+          if (currentType && currentType != type) {
+            throw new Error(
+              `"${type} -> ${extension}" conflicts with "${currentType} -> ${extension}". Pass \`force=true\` to override this definition.`,
+            );
+          }
+          pending.set(extension, type);
+        }
+      }
+    }
+
+    for (const { type, extensions } of entries) {
       let allExtensions = this.#typeToExtensions.get(type);
       if (!allExtensions) {
         allExtensions = new Set<string>();
