@@ -70,6 +70,28 @@ describe('class Mime', (t) => {
     ]);
   });
 
+  it('define() normalizes types and extensions like the getters', (t) => {
+    const mime = new Mime({
+      ' text/a ; charset=utf-8': [' .a '],
+      'text/b': ['* .b '],
+    });
+
+    testGetType(t, mime, [
+      { input: 'file.a', expected: 'text/a' },
+      { input: 'file.b', expected: null },
+    ]);
+
+    testGetExtension(t, mime, [
+      { input: 'text/a', expected: 'a' },
+      { input: 'text/b', expected: 'b' },
+    ]);
+
+    assert.deepEqual(mime.getAllExtensions('text/a'), new Set(['a']));
+
+    // A dotted spelling of an existing extension is still a conflict.
+    assert.throws(() => mime.define({ 'text/c': ['.a'] }));
+  });
+
   it('case-insensitive', (t) => {
     const mime = new Mime({ 'TEXT/UPPER': ['UP'], 'text/lower': ['low'] });
 
