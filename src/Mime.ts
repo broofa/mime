@@ -25,9 +25,19 @@ export default class Mime {
    */
   define(typeMap: TypeMap, force = false) {
     for (let [type, extensions] of Object.entries(typeMap)) {
-      // Lowercase thingz
-      type = type.toLowerCase();
-      extensions = extensions.map((ext) => ext.toLowerCase());
+      // Normalize the same way the getters do, so a definition cannot
+      // register a type or extension that no lookup can ever reach:
+      // getExtension()/getAllExtensions() strip parameters and surrounding
+      // whitespace from the type, and getType() extracts a bare extension
+      // (no leading dot) from a path.
+      type = type.split(';')[0].trim().toLowerCase();
+      extensions = extensions.map((ext) => {
+        let extension = ext.trim().toLowerCase();
+        const starred = extension.startsWith('*');
+        if (starred) extension = extension.slice(1).trim();
+        if (extension.startsWith('.')) extension = extension.slice(1);
+        return starred ? `*${extension}` : extension;
+      });
 
       let allExtensions = this.#typeToExtensions.get(type);
       if (!allExtensions) {
